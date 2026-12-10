@@ -1,0 +1,57 @@
+// =====================================================================
+// DAX for the Superstore dashboard
+// Table name assumed: orders   (rename in Power BI if yours differs)
+// Paste each block via Modeling > New measure / New column / New table
+// =====================================================================
+
+
+// ---------- 1. Date table (Modeling > New table) ----------
+Dates =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2015, 1, 1 ), DATE ( 2018, 12, 31 ) ),
+    "Year", YEAR ( [Date] ),
+    "Month No", MONTH ( [Date] ),
+    "Month", FORMAT ( [Date], "MMM" ),
+    "Year-Month", FORMAT ( [Date], "YYYY-MM" )
+)
+// Then: Model view > drag Dates[Date] onto orders[Order Date] (one-to-many)
+// and right-click Dates > Mark as date table > Date.
+// Sort the Month column by Month No (Column tools > Sort by column).
+// Note: if your Kaggle copy runs 2014-2017, change the years above.
+
+
+// ---------- 2. Measures (Modeling > New measure, one at a time) ----------
+Total Sales = SUM ( orders[Sales] )
+
+Total Profit = SUM ( orders[Profit] )
+
+Profit Margin % = DIVIDE ( [Total Profit], [Total Sales] )
+
+Total Orders = DISTINCTCOUNT ( orders[Order ID] )
+
+Sales LY =
+CALCULATE ( [Total Sales], SAMEPERIODLASTYEAR ( Dates[Date] ) )
+
+YoY Growth % =
+DIVIDE ( [Total Sales] - [Sales LY], [Sales LY] )
+
+Loss Lines % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( orders ), orders[Profit] < 0 ),
+    COUNTROWS ( orders )
+)
+// Format: Profit Margin %, YoY Growth %, Loss Lines % -> Percentage, 1 decimal.
+//         Total Sales, Total Profit -> Currency, 0 decimals.
+
+
+// ---------- 3. Calculated column (Table view > orders > New column) ----------
+Discount Band =
+SWITCH (
+    TRUE (),
+    orders[Discount] = 0, "1. No discount",
+    orders[Discount] <= 0.10, "2. 1-10%",
+    orders[Discount] <= 0.20, "3. 11-20%",
+    orders[Discount] <= 0.30, "4. 21-30%",
+    orders[Discount] <= 0.50, "5. 31-50%",
+    "6. Over 50%"
+)
